@@ -1,0 +1,9 @@
+ring R=0,(t,X,Y,Z,u,h),dp;
+poly N=1+t2;
+poly D=1-t2;
+poly F=(t8-X)*(N^4-D^4)+Y*t6*N^4+Z*t2*D^4+u*t4*N^2*D^2;
+matrix W=coef(F,t);
+ideal I=h*u-1;
+for(int i=1;i<=ncols(W);i++){I=I+ideal(W[2,i]);}
+std(I);
+quit;

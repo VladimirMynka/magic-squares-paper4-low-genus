@@ -1,0 +1,63 @@
+name: Verify Lean 4.36.0 Kernel & Evidence (Paper 4)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Pure Lean 4.36.0 Kernel Replay (CurvesSevenEightCert)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify SHA-256 manifest
+        run: sha256sum -c evidence/SHA256SUMS
+
+      - name: Install elan and Lean 4.36.0
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Check Lean toolchain version
+        run: lean --version
+
+      - name: Build CurvesSevenEightCert and AxiomCheck
+        working-directory: lean/curves-seven-eight-cert
+        run: |
+          lake build
+          lake build CurvesSevenEightCert.AxiomCheck
+
+      - name: Replay all modules through leanchecker (8 MiB stack)
+        working-directory: lean/curves-seven-eight-cert
+        run: |
+          ulimit -s 8192
+          mods=$(printf '%s\n' CurvesSevenEightCert/*.lean | LC_ALL=C sort | sed 's/\.lean$//;s|/|.|')
+          lake env leanchecker $mods CurvesSevenEightCert
+
+      - name: Audit axioms (byte-identical to evidence/axiom_report.txt)
+        working-directory: lean/curves-seven-eight-cert
+        run: |
+          lake env lean CurvesSevenEightCert/AxiomCheck.lean > .lake/axiom_check_ci.txt
+          diff -u ../../evidence/axiom_report.txt .lake/axiom_check_ci.txt
+          ! grep -E '(sorryAx|ofReduceBool|ofTrustCompiler)' .lake/axiom_check_ci.txt
+
+      - name: Verify standalone JS witness audit (Node 22)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run grid, joins, and lift-slice consistency audit
+        run: |
+          node scripts/grid.js | diff -u evidence/grid.txt -
+          node scripts/joins.js | diff -u evidence/joins.txt -
+          node scripts/audit.js | diff -u evidence/audit.txt -

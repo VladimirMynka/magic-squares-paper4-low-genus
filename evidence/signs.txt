@@ -1,0 +1,12 @@
+AB J 0
+AE FG 2
+AE CH 2
+AE BJ 2
+AE DJ 2
+BD CG -1
+BD AJ -1
+BE CD 2
+BE AF 2
+BE G 0
+BE J 0
+BE GJ 0

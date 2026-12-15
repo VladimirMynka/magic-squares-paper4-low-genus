@@ -1,0 +1,8 @@
+All four first lifts equal StrategicE.SecondOrder.lifts in order.
+Degree 2 line and elliptic counts [ 8, 18 ] [ 0, 0 ]
+Degree 4 line and elliptic counts [ 282, 1664 ] [ 1440, 3718 ]
+Degree 6 line and elliptic counts [ 8748, 93268 ] [ 77250, 213690 ]
+Degree 8 line and elliptic counts [ 260611, 4325935 ] [ 3267250, 12206580 ]
+Degree 10 line and elliptic counts [ 5444291, 129992738 ] [ 110597500, 518709486 ]
+Two unit ideals, 236 records, five models, no four-label output, no bridge survivor, 278466 chart evaluations.
+Rational search totals, primitive triple and four elliptic products match.
