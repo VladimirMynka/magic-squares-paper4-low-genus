@@ -37,3 +37,41 @@ The [B](evidence/supplement/B.tex), [C](evidence/supplement/C.tex), [D](evidence
 * Of 28 elliptic mask cases, 24 fail at 25. [The remaining four slices](evidence/one-8-10.txt) are compared to `StrategicE.SecondOrder.lifts` by [audit.js](scripts/audit.js). The unit actions and `StrategicE.sliceTransverse` account for the two omitted coordinates. `StrategicE.SecondOrder.obstructionI`, `StrategicE.SecondOrder.obstructionII`, `StrategicE.SecondOrder.obstructionIII` and `StrategicE.SecondOrder.obstructionIV` are combined in `CurvesSevenEightCert.fourObstructions`. §22 proves that the packed test gives augmented rank 65 with 64 corrections. [three.js](scripts/three.js) independently tests all 100 first lifts.
 * §§23–25 use [wh.cpp](scripts/wh.cpp), [qt.cpp](scripts/qt.cpp), [ell.js](scripts/ell.js) with [keys](scripts/keys) and [line2.js](scripts/line2.js) for the residual components, products and incidence tests. The cycle inequalities and descent from Frobenius orbits are proved in the text.
 * §25 uses [gg.cpp](scripts/gg.cpp). Moving a nonbranch rational point to infinity permits the leading-coefficient chart. The all-branched exception contributes two equivalent equations by scaling x by 2. Thus 286 models cover 285 classes. Row echelon two-planes and projective kernels exhaust the pencils. Each equal-corner join is tested against every square up to sign. The [first](evidence/gg0.txt), [second](evidence/gg1.txt), [third](evidence/gg2.txt) and [fourth](evidence/gg3.txt) shards record 38,867,145 joins before filtering. [joins.js](scripts/joins.js) independently squares the 48 surviving triples and verifies [their line equations](evidence/joins.txt). Completeness uses the generator and §25.
+
+## Manuscript offsets
+
+The revised 184,657-character source is kept in the paper directory. Positions count Unicode characters from zero, at the beginning of each section command.
+
+* main.tex SHA-256 `ebf6a095851712945e72d810daf7c56e5fd2ca30b10ffebd18098e94fa7a30e2`
+* references.bib SHA-256 `26d60d4efcd364baa4b3ea62a4b897458b0fccf6c28520226d77d844b5a8677b`
+
+| Section | Title | Start |
+| --- | --- | ---: |
+| 1 | Degrees in the signed roots | 2749 |
+| 2 | The seven-root surfaces | 6219 |
+| 3 | The hourglass and its two specializations | 8338 |
+| 4 | Elliptic quotients of progression pencils | 15998 |
+| 5 | All sections and a rank jump | 20410 |
+| 6 | The hourglass in degrees below eight | 29872 |
+| 7 | The plane image and the quartic exclusion | 35413 |
+| 8 | Sextics with a mixed cell or three common endpoints | 43176 |
+| 9 | Two endpoint pencils on AB, AE and BE | 53308 |
+| 10 | Octics and the degree of the square map | 69361 |
+| 11 | The marked line at three on AJ and BH | 76212 |
+| 12 | A cubic coefficient modulo nine on AC | 85925 |
+| 13 | The missing maxima on BH | 90951 |
+| 14 | The contact equations on AC | 94969 |
+| 15 | Sign involutions and integral restrictions | 100256 |
+| 16 | The parallel aperture obstruction | 103449 |
+| 17 | Fourfold covers and elliptic quartics | 105402 |
+| 18 | Two sharp genus-one examples | 112350 |
+| 19 | Classification over the rational quartic | 116823 |
+| 20 | Eight and nine roots | 127289 |
+| 21 | Geometric bounds and the splitting conics | 133216 |
+| 22 | Reduction at five and the two lifting obstructions | 139897 |
+| 23 | Special cycles and the intersection pairing | 153307 |
+| 24 | Rational components at degree twelve | 158837 |
+| 25 | Genus two at degree eight | 162552 |
+| 26 | Squaring at the first remaining degrees | 170775 |
+| 27 | Verification Boundary | 179056 |
+| A | Formal specification and exact reproduction map | 180425 |
