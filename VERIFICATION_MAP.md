@@ -40,9 +40,9 @@ The [B](evidence/supplement/B.tex), [C](evidence/supplement/C.tex), [D](evidence
 
 ## Manuscript offsets
 
-The revised 184,657-character source is kept in the paper directory. Positions count Unicode characters from zero, at the beginning of each section command.
+The revised 185,924-character source is kept in the paper directory. Positions count Unicode characters from zero, at the beginning of each section command.
 
-* main.tex SHA-256 `c7ab3f343a5608fde01caf23597cbeffcc6f416f0cc14c045cf310d6361b5702`
+* main.tex SHA-256 `a6ed91de6a50ac06402c15c034b4a70ab75cfbec64052e530234ceaabaccdfb5`
 * references.bib SHA-256 `26d60d4efcd364baa4b3ea62a4b897458b0fccf6c28520226d77d844b5a8677b`
 
 | Section | Title | Start |
@@ -66,12 +66,12 @@ The revised 184,657-character source is kept in the paper directory. Positions c
 | 17 | Fourfold covers and elliptic quartics | 105402 |
 | 18 | Two sharp genus-one examples | 112350 |
 | 19 | Classification over the rational quartic | 116823 |
-| 20 | Eight and nine roots | 127289 |
-| 21 | Geometric bounds and the splitting conics | 133216 |
-| 22 | Reduction at five and the two lifting obstructions | 139897 |
-| 23 | Special cycles and the intersection pairing | 153307 |
-| 24 | Rational components at degree twelve | 158837 |
-| 25 | Genus two at degree eight | 162552 |
-| 26 | Squaring at the first remaining degrees | 170775 |
-| 27 | Verification Boundary | 179056 |
-| A | Formal specification and exact reproduction map | 180425 |
+| 20 | Eight and nine roots | 128556 |
+| 21 | Geometric bounds and the splitting conics | 134483 |
+| 22 | Reduction at five and the two lifting obstructions | 141164 |
+| 23 | Special cycles and the intersection pairing | 154574 |
+| 24 | Rational components at degree twelve | 160104 |
+| 25 | Genus two at degree eight | 163819 |
+| 26 | Squaring at the first remaining degrees | 172042 |
+| 27 | Verification Boundary | 180323 |
+| A | Formal specification and exact reproduction map | 181692 |
