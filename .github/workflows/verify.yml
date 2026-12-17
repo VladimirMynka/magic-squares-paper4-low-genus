@@ -20,7 +20,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Verify SHA-256 manifest
-        run: sha256sum -c evidence/SHA256SUMS
+        run: sha256sum -c SHA256SUMS
 
       - name: Install elan and Lean 4.36.0
         run: |

@@ -1,0 +1,428 @@
+\section{Eight-root enumerations at five}\label{appE}
+Each block is a complete source file. Run in a scratch directory with assertions enabled. Use Node 22 and C++17. The output of the C++ searches counts normalized representatives and may include duplicates in distinct charts. All arithmetic assertions in the programs are part of the checks.
+
+\subsection{A. Rational searches over 5 and 25}
+
+Compile with \texttt{g++ -O3 -std=c++17 wh.cpp -o wh}. Run \texttt{./wh 5} and \texttt{./wh 25}.
+
+
+\begin{lstlisting}
+#include<bits/stdc++.h>
+using namespace std;
+using B=unsigned char;
+B A[25][25],M[25][25],N[25],I[25],C[25],R[25];
+int q;
+struct P{
+ B v[25]={};
+ int d()const{int i=24;while(i&&!v[i])i--;return i;}
+ bool operator<(const P&b)const{return memcmp(v,b.v,25)<0;}
+ P bar()const{P b;for(int i=0;i<=6;i++)b.v[i]=C[v[i]];return b;}
+ P operator*(const P&b)const{P z;int l=d(),r=b.d();assert(l+r<=24);
+ for(int i=0;i<=l;i++)for(int j=0;j<=r;j++)z.v[i+j]=A[z.v[i+j]][M[v[i]][b.v[j]]];return z;}
+ P add(const P&b,int c=1)const{P z;for(int i=0;i<25;i++)z.v[i]=A[v[i]][M[c][b.v[i]]];return z;}
+ P mul(int c)const{P z;for(int i=0;i<25;i++)z.v[i]=M[c][v[i]];return z;}
+ int eval(int x)const{int a=0;for(int i=d();i>=0;i--)a=A[M[a][x]][v[i]];return a;}
+ P shift(int x)const{P z=*this;for(int i=5;i>=0;i--)for(int j=i;j<6;j++)z.v[j]=A[z.v[j]][M[x][z.v[j+1]]];return z;}
+ P center()const{return shift(N[q==5?v[5]%5:v[5]]);}
+ int key()const{int u=0;for(int i=5;i>=0;i--)u=25*u+v[i];return u;}
+ P div(P b,P&r)const{P a=*this,z;int j=b.d();assert(b.v[j]);
+ for(int i=d();i>=j;i--){int c=z.v[i-j]=M[a.v[i]][I[b.v[j]]];for(int h=0;h<=j;h++)a.v[i-j+h]=A[a.v[i-j+h]][M[N[c]][b.v[h]]];}r=a;return z;}
+};
+P one{{1}};
+P gcdp(P a,P b){while(b.d()||b.v[0]){P r;a.div(b,r);a=b;b=r;}return a;}
+P mon(int d,int n){P a;a.v[d]=1;for(int i=0;i<d;i++,n/=25)a.v[i]=n%25;return a;}
+vector<P> facs;
+void split(P a,vector<P>&f){
+ for(P b:facs){if(2*b.d()>a.d())break;P r,z=a.div(b,r);if(!r.d()&&!r.v[0]){f.push_back(b);split(z,f);return;}}
+ f.push_back(a);
+}
+bool small(P a,int k){
+ for(int i=1;i<q;i++){P z=a;int c=1;for(int j=5;j>=0;j--){c=M[c][i];z.v[j]=M[c][a.v[j]];}
+ if(z.key()<k||(q==5&&z.bar().key()<k))return true;}return false;
+}
+bool canon(P a){
+ int k=a.key();if(small(a,k))return false;
+ for(int i=0;i<q;i++){P z=a.shift(i);if(!z.v[0]){if(q==5)return false;continue;}
+ reverse(z.v,z.v+7);z=z.mul(I[z.v[6]]).center();if(small(z,k))return false;}return true;
+}
+bool sq(P a){
+ int d=a.d();if(!d&&!a.v[0])return true;
+ int b=R[a.v[d]];if(d%2||!b||(q==5&&b>=5))return false;
+ P z;z.v[d/2]=b;int c=I[A[b][b]];
+ for(int i=1;i<=d/2;i++){int s=a.v[d-i];for(int j=1;j<i;j++)s=A[s][N[M[z.v[d/2-j]][z.v[d/2-i+j]]]];
+ z.v[d/2-i]=M[c][s];}
+ P w=z*z;return !memcmp(a.v,w.v,25);
+}
+bool alt(P a){
+ int d=a.d();if(!d&&!a.v[0])return true;
+ if(!R[a.v[d]]||(q==5&&R[a.v[d]]>=5))return false;
+ if(!d)return true;
+ P b;for(int i=1;i<=d;i++)b.v[i-1]=M[i%5][a.v[i]];
+ if(!b.d()&&!b.v[0]){P z;for(int i=0;i<=d;i+=5)z.v[i/5]=C[a.v[i]];return alt(z);}
+ P r,h=a.div(gcdp(a,b),r);if(h.d()*2>d)return false;
+ P z=a.div(h*h,r);return !r.d()&&!r.v[0]&&alt(z);
+}
+bool both(P a){bool v=sq(a);assert(v==alt(a));return v;}
+struct Entry{P x;B val[25];int mask;};
+long long keys,pairs,checks,hits[3];
+int ok[25][25][25];
+set<P> seen;
+void run(P a){
+ P t=q==5?a*a.bar():a;if(q==5&&!seen.insert(t).second)return;
+ keys++;vector<P> f;split(a,f);
+ if(q==5){int n=f.size();for(int i=0;i<n;i++)f.push_back(f[i].bar());}
+ sort(f.begin(),f.end());vector<pair<P,int>> fs;
+ for(P b:f){if(fs.empty()||fs.back().first<b)fs.push_back({b,1});else fs.back().second++;}
+ P T=t*t;vector<Entry> e;
+ auto gen=[&](auto&&self,int i,P b,P h)->void{
+ if(i<(int)fs.size()){
+ auto [p,n]=fs[i];self(self,i+1,b,h);P z=one;
+ for(int j=1;j<=n;j++){z=z*p;self(self,i+1,b*z,h);if(q==25)self(self,i+1,b,h*z);}return;}
+ if(!b.d())return;
+ if(q==5){h=b.bar();if(gcdp(b,h).d())return;}
+ if(b.d()!=h.d()||!(b<h))return;
+ P r,l=t.div(b*h,r);if(r.d()||r.v[0])return;
+ P u=l*b*b,v=l*h*h;
+ for(int c=1;c<25;c++)if(c<N[c]&&(q==25||M[c][C[c]]==4)){
+ P w=u.mul(c).add(v,I[c]).mul(I[10]);P x=(w*w).add(T,4);
+ assert(alt(T.add(x,2)));
+ Entry g{x,{},0};for(int j=0;j<25;j++)g.val[j]=x.eval(j);
+ for(int k=0;k<(int)fs.size();k++){P rem;x.div(fs[k].first,rem);if(!rem.d()&&!rem.v[0])g.mask|=1<<k;}
+ e.push_back(g);}
+ };
+ gen(gen,0,one,one);
+ int tv[25];for(int i=0;i<25;i++)tv[i]=T.eval(i);
+ for(auto &b:e)for(auto &h:e){
+ if(b.mask&h.mask)continue;
+ pairs++;int mask=7;for(int i=0;i<25&&mask;i++)mask&=ok[tv[i]][b.val[i]][h.val[i]];
+ if(!mask)continue;
+ checks++;
+ for(int k:{5,4,7,8}){if(!mask)break;int bit=k==5?0:k==4?4:k==7?1:2;
+ if(mask!=bit&&!both(T.add(b.x,k/3).add(h.x,k%3)))mask&=bit;}
+ if(mask){for(int i=0;i<3;i++)if(mask>>i&1)hits[i]++;
+ if(accumulate(hits,hits+3,0LL)<20){for(P z:{T,b.x,h.x}){for(int j=0;j<=z.d();j++)cout<<int(z.v[j])<<",";cout<<" ";}cout<<mask<<endl;}}
+ }
+}
+int main(int argc,char**argv){
+ q=atoi(argv[1]);
+ for(int a=0;a<25;a++)for(int b=0;b<25;b++){
+ int x=a%5,y=a/5,u=b%5,v=b/5;
+ A[a][b]=(x+u)%5+5*((y+v)%5);M[a][b]=(x*u+2*y*v)%5+5*((x*v+y*u)%5);
+ if(!A[a][b])N[a]=b;if(M[a][b]==1)I[a]=b;C[a]=x+5*((5-y)%5);R[M[a][a]]=a;}
+ for(int t=0;t<25;t++)for(int x=0;x<25;x++)for(int y=0;y<25;y++){
+ int m=7;for(int k:{4,5,7,8}){int z=A[t][A[M[k/3][x]][M[k%3][y]]];
+ if(z&&(!R[z]))m&=k==5?0:k==4?4:k==7?1:2;}ok[t][x][y]=m;}
+ for(int d=1,n=25;d<=3;d++,n*=25)for(int i=0;i<n;i++){
+ P p=mon(d,i);bool good=true;if(d>1)for(int j=0;j<25;j++)if(!p.eval(j))good=false;if(good)facs.push_back(p);}
+ for(int i=0;i<(q==5?2:1);i++)for(int n=0;n<9765625;n++){
+ P a=mon(6,n);a.v[5]=5*i;if(canon(a))run(a);}
+ cout<<q<<" "<<keys<<" "<<pairs<<" "<<checks;for(auto h:hits)cout<<" "<<h;cout<<endl;
+}
+
+\end{lstlisting}
+
+\subsection{B. Rational quartics over 125}
+
+Run \texttt{g++ -O3 -std=c++17 qt.cpp -o qt \&\& ./qt}.
+
+
+\begin{lstlisting}
+#include<bits/stdc++.h>
+using namespace std;
+int A[125][125],M[125][125],N[125],I[125],R[125];
+using P=array<int,9>;
+P add(P a,P b,int c=1){for(int i=0;i<9;i++)a[i]=A[a[i]][M[c][b[i]]];return a;}
+P mul(P a,P b){P z{};for(int i=0;i<=4;i++)for(int j=0;j<=4;j++)z[i+j]=A[z[i+j]][M[a[i]][b[j]]];return z;}
+int eval(P a,int x){int z=0;for(int i=8;i>=0;i--)z=A[M[z][x]][a[i]];return z;}
+bool sq(P a){
+ int d=8;while(d&&!a[d])d--;if(!d&&!a[d])return true;
+ if(d%2||!R[a[d]])return false;P z{};z[d/2]=R[a[d]];
+ for(int j=1;j<=d/2;j++)z[d/2-j]=M[I[M[2][z[d/2]]]][A[a[d-j]][N[mul(z,z)[d-j]]]];
+ return mul(z,z)==a;
+}
+int deg(P p){int i=8;while(i&&!p[i])i--;return i;}
+P divide(P a,P b,P&r){
+ int d=deg(b);P z{};assert(b[d]);
+ for(int i=deg(a);i>=d;i--){int c=z[i-d]=M[a[i]][I[b[d]]];for(int j=0;j<=d;j++)a[i-d+j]=A[a[i-d+j]][N[M[c][b[j]]]];}
+ r=a;return z;
+}
+bool alt(P a){
+ int d=deg(a);if(!d)return !a[0]||R[a[0]];
+ P b{},r;for(int i=1;i<=d;i++)b[i-1]=M[i%5][a[i]];
+ if(b==P{})return false;
+ P p=a;while(b!=P{}){divide(p,b,r);p=b;b=r;}
+ P h=divide(a,p,r);if(2*deg(h)>d)return false;
+ P g=divide(a,mul(h,h),r);return r==P{}&&alt(g);
+}
+bool both(P a){bool v=sq(a);assert(alt(a)==v);return v;}
+map<P,set<P>> table;
+void put(P u,P v,P h){
+ P a=mul(u,u),b=mul(v,v),t=mul(add(a,b,3),h);
+ if(t[2]>2)return;
+ for(int i=0;i<125;i++)if(!eval(t,i))return;
+ for(int i=0;i<125;i++){
+ P z=t;for(int j=3;j>=0;j--)for(int k=j;k<4;k++)z[k]=A[z[k]][M[i][z[k+1]]];
+ reverse(z.begin(),z.begin()+5);for(int&x:z){int c=I[z[4]];x=M[x][c];}
+ int r=z[3];
+ for(int j=3;j>=0;j--)for(int k=j;k<4;k++)z[k]=A[z[k]][M[r][z[k+1]]];
+ if(z[2]<3&&z<t)return;
+ }
+ P w=mul(add(a,b,2),h),g=mul(mul(u,v),h);
+ for(int i=0;i<125;i++)for(int j=0;j<125;j++)if(A[M[i][i]][M[3][M[j][j]]]==4){
+ P y=add(add(P{},w,j),g,M[2][i]);table[t].insert(mul(y,y));}
+}
+int main(){
+ for(int a=0;a<125;a++)for(int b=0;b<125;b++){
+ int p[5]={},s=0;
+ for(int i=0,k=1;i<3;i++,k*=5){s+=k*((a/k+b/k)%5);for(int j=0,l=1;j<3;j++,l*=5)p[i+j]+=a/k%5*(b/l%5);}
+ for(int i=4;i>=3;i--){p[i-2]+=4*p[i];p[i-3]+=4*p[i];}
+ A[a][b]=s;M[a][b]=p[0]%5+5*(p[1]%5)+25*(p[2]%5);
+ if(!s)N[a]=b;if(M[a][b]==1)I[a]=b;R[M[a][a]]=a;}
+ for(int a=1;a<125;a++)assert(I[a]);assert(!R[2]);
+ for(int a=0;a<125;a++)for(int b=0;b<125;b++)for(int c=0;c<125;c++)
+ put(P{a,0,1},P{b,c},P{1});
+ for(int a=0;a<125;a++)for(int b=1;b<125;b++)for(int c=1;c<125;c++)
+ put(P{a,1},P{b},add(mul(P{N[a],1},P{N[a],1}),P{M[3][M[c][c]]}));
+ long long count=0,test=0,hits=0;
+ for(auto&[t,e]:table){
+ P T=mul(t,t);
+ vector<P> v(e.begin(),e.end());vector<array<int,125>> y(v.size());int u[125];
+ for(int i=0;i<125;i++){u[i]=eval(T,i);for(int j=0;j<v.size();j++)y[j][i]=eval(v[j],i);}
+ for(int j=0;j<v.size();j++)for(int l=0;l<v.size();l++){
+ count++;int mask=7;
+ for(int i=0;i<125&&mask;i++)for(int k:{5,4,7,8}){
+ int z=A[M[6-k/3-k%3][u[i]]][A[M[k/3][y[j][i]]][M[k%3][y[l][i]]]];
+ if(z&&!R[z])mask&=k==5?0:k==4?4:k==7?1:2;}
+ if(!mask)continue;test++;
+ for(int k:{5,4,7,8})if(!both(add(add(add(P{},T,6-k/3-k%3),v[j],k/3),v[l],k%3)))mask&=k==5?0:k==4?4:k==7?1:2;
+ if(mask){bool independent=false; for(int a=0;a<8;a++)for(int b=a+1;b<8;b++)for(int c=b+1;c<=8;c++){int det=0;for(auto u:{array<int,3>{a,b,c},array<int,3>{b,c,a},array<int,3>{c,a,b}}){auto [r,s,t]=u;det=A[det][M[T[r]][A[M[v[j][s]][v[l][t]]][N[M[v[l][s]][v[j][t]]]]]];}if(det)independent=true;}if(!independent)mask=0;}
+ if(mask){hits++;if(hits<3){for(auto p:{T,v[j],v[l]}){for(int x:p)cout<<x<<" ";cout<<endl;}}}
+ }}
+ cout<<table.size()<<" "<<count<<" "<<test<<" "<<hits<<endl;
+}
+
+\end{lstlisting}
+
+\subsection{C. Genus two over 5}
+
+Compile with \texttt{g++ -O3 -std=c++17 gg.cpp -o gg}. Run \texttt{./gg 4 i} for each integer i from 0 to 3, replacing i with the digit. The first field of each summary is a model key. Sum the remaining fields of the last summary in each shard. Concatenating the lines beginning with \texttt{hit} in shard order gives the input rows for the independent line check. The product test uses multiplication by the thirteen basis elements of $7K$ into $12K$. All 48 joins already lie over lines before applying this test.
+
+
+\begin{lstlisting}
+#include<bits/stdc++.h>
+using namespace std;
+using ll=long long;
+using V=array<int,27>;
+int f[7],pw[10]={1};
+V dec(int n,int d){V a{};for(int i=0;i<d;i++,n/=5)a[i]=n%5;return a;}
+ll key(const V&a,int d){ll n=0;while(d)n=5*n+a[--d];return n;}
+V unit(int i){V a{};a[i]=1;return a;}
+int mod(int a){return (a%5+5)%5;}
+int inv[]={0,1,3,2,4};
+V mul(V a,int d,V b,int e){
+ V z{};int h[13]={};
+ for(int i=0;i<2*d-1;i++)if(a[i])for(int j=0;j<2*e-1;j++)if(b[j]){
+ int u=i>d,v=j>e,m=a[i]*b[j];
+ int k=i+j-u*(d+1)-v*(e+1);
+ if(u&&v)h[k]+=m;else z[k+(u+v)*(d+e+1)]+=m;}
+ for(int i=0;i<=d+e-6;i++)if(h[i])for(int j=0;j<=6;j++)z[i+j]+=h[i]*f[j];
+ for(int i=0;i<2*(d+e)-1;i++)z[i]%=5;return z;
+}
+int red(V*r,int n,int d,int*p){
+ int k=0;
+ for(int j=0;j<d&&k<n;j++){
+ int i=k;while(i<n&&!r[i][j])i++;if(i==n)continue;
+ swap(r[k],r[i]);int u=inv[r[k][j]];
+ for(int l=j;l<d;l++)r[k][l]=r[k][l]*u%5;
+ for(i=0;i<n;i++)if(i!=k&&r[i][j]){int c=5-r[i][j];for(int l=j;l<d;l++)r[i][l]=(r[i][l]+c*r[k][l])%5;}
+ p[k++]=j;}return k;
+}
+bool model(int n){
+ V a=dec(n,7);if(!a[6])return false;
+ for(int i=0;i<=6;i++)f[i]=a[i];
+ V b{};for(int j=1;j<=6;j++)b[j-1]=j*a[j]%5;
+ int d=6,e=5;
+ while(1){while(e>=0&&!b[e])e--;if(e<0)break;
+ for(int i=d;i>=e;i--){int c=5-a[i]*inv[b[e]]%5;for(int j=0;j<=e;j++)a[i-e+j]=(a[i-e+j]+c*b[j])%5;}
+ swap(a,b);d=e;e--;}
+ if(d)return false;
+ for(int x=0;x<5;x++)for(int y=0;y<5;y++)for(int u=0;u<5;u++)for(int v=0;v<5;v++)if(mod(x*v-y*u)){
+ V z{};
+ for(int i=0;i<=6;i++){V t{};t[0]=f[i];
+ for(int j=0;j<6;j++)for(int k=j+1;k>=0;k--)t[k]=(t[k]*(j<i?y:v)+(k?t[k-1]:0)*(j<i?x:u))%5;
+ for(int j=0;j<=6;j++)z[j]=(z[j]+t[j])%5;}
+ for(int c:{1,4}){V t=z;for(int j=0;j<=6;j++)t[j]=t[j]*c%5;if(t[6]&&key(t,7)<n)return false;}
+ }return true;
+}
+vector<array<int,6>> trans;
+void init(){
+ for(int i=1;i<10;i++)pw[i]=5*pw[i-1];
+ set<array<int,6>> s;
+ for(int a=0;a<5;a++)for(int b=0;b<5;b++)for(int c=0;c<5;c++)for(int d=0;d<5;d++)if(mod(a*d-b*c)){
+ array<int,6> r={mod(a*a-2*a*c-c*c),mod(2*a*b-2*a*d-2*b*c-2*c*d),mod(b*b-2*b*d-d*d),mod(a*a+c*c),mod(2*a*b+2*c*d),mod(b*b+d*d)};
+ for(int j:{0,3}){int u=0;while(!r[j+u])u++;int m=j? (r[j+u]>2?4:1):inv[r[u]];for(int k=j;k<6;k++)r[k]=m*r[k]%5;}
+ s.insert(r);
+ }
+ // normalize both by same scalar before choosing midpoint sign
+ trans.assign(s.begin(),s.end());
+}
+ll nums[6];
+void search(int n){
+ vector<pair<int,int>> entries;
+ set<array<int,3>> done;
+ for(int i=0;i<4;i++)for(int j=i+1;j<5;j++)for(int l=0;l<pw[7-i-j];l++){
+ V a=unit(i),b=unit(j);int m=l;
+ for(int k=i+1;k<5;k++)if(k!=j){a[k]=m%5;m/=5;}
+ for(int k=j+1;k<5;k++){b[k]=m%5;m/=5;}
+ V mat[30]={};int p[30];
+ for(int k=0;k<9;k++){V x=mul(a,3,unit(k),5),y=mul(b,3,unit(k),5);
+ for(int h=0;h<15;h++)for(int w:{0,1}){mat[15*w+h][9*w+k]=y[h];mat[15*w+h][9*w+9+k]=(5-x[h])%5;}}
+ int r=red(mat,30,27,p);if(r==27)continue;
+ V basis[5];int z=0;
+ for(int k=0;k<27;k++)if(find(p,p+r,k)==p+r){V v=unit(k);for(int h=0;h<r;h++)v[p[h]]=(5-mat[h][k])%5;assert(z<5);basis[z++]=v;}
+ for(int h=0;h<z;h++)for(int t=0;t<pw[h];t++){
+ V v=basis[h];m=t;for(int k=0;k<h;k++,m/=5)for(int w=0;w<27;w++)v[w]=(v[w]+m%5*basis[k][w])%5;
+ V rows[3]={};for(int w=0;w<27;w++)rows[w/9][w%9]=v[w];
+ int piv[3];assert(red(rows,3,9,piv)==3);
+ if(!done.insert({int(key(rows[0],9)),int(key(rows[1],9)),int(key(rows[2],9))}).second)continue;
+ for(auto g:trans){
+ int x[9],y[9],c=0;
+ for(int w=0;w<9;w++){
+ x[w]=(g[0]*v[w]+g[1]*v[w+9]+g[2]*v[w+18])%5;
+ y[w]=(g[3]*v[w]+g[4]*v[w+9]+g[5]*v[w+18])%5;
+ if(!c&&x[w])c=inv[x[w]];}
+ int X=0,Y=0;for(int w=8;w>=0;w--){X=5*X+c*x[w]%5;Y=5*Y+c*y[w]%5;}
+ if(Y){int l=Y;while(l%5==0)l/=5;if(l%5>2){Y=0;for(int w=8;w>=0;w--)Y=5*Y+(5-c)*y[w]%5;}}
+ entries.emplace_back(X,Y);
+ }
+ }}
+ sort(entries.begin(),entries.end());entries.erase(unique(entries.begin(),entries.end()),entries.end());
+ nums[0]++;nums[1]+=entries.size();
+ unordered_set<ll> squares;squares.reserve(1100000);squares.insert(0);
+ for(int i=1;i<pw[9];i++){int j=i;while(j%5==0)j/=5;if(j%5>2)continue;
+ V a=dec(i,9);squares.insert(key(mul(a,5,a,5),19));}
+ assert(squares.size()==976563);
+ for(int i=0;i<(int)entries.size();i++){
+ V a=dec(entries[i].first,9),b=dec(entries[i].second,9);
+ V T=mul(a,5,a,5),X=mul(b,5,b,5);
+ V other{};for(int h=0;h<19;h++)other[h]=(2*X[h]+4*T[h])%5;assert(squares.count(key(other,19)));
+ for(int j=i+1;j<(int)entries.size()&&entries[i].first==entries[j].first;j++){
+ nums[2]++;V c=dec(entries[j].second,9),Y=mul(c,5,c,5);
+ int mask=15;
+ for(int k:{5,4,7,8}){V t{};for(int w=0;w<19;w++)t[w]=((6-k/3-k%3)*T[w]+k/3*X[w]+k%3*Y[w])%5;
+ if(!squares.count(key(t,19)))mask&=k==5?8:k==4?4:k==7?1:2;
+ if(!mask)break;}
+ if(!mask)continue;nums[3]++;
+ if(mask==15)for(int w=0;w<19;w++)assert((X[w]+Y[w]-T[w])%5==0);
+ V rows[39];int p[39],l=0;
+ for(V u:{a,b,c})for(int w=0;w<13;w++)rows[l++]=mul(u,5,unit(w),7);
+ if(red(rows,39,23,p)<21)continue;
+ nums[4]++;if(mask==15)nums[5]++;
+ cout<<"hit "<<n<<" "<<entries[i].first<<" "<<entries[i].second<<" "<<entries[j].second<<" "<<mask<<endl;
+ }}
+}
+int main(int argc,char**argv){
+ init();assert(trans.size()==30);
+ if(atoi(argv[2])==0){for(int c:{1,2}){int n=3125*c+5*(5-c);V w=dec(n,7);copy(w.begin(),w.begin()+7,f);search(n);cout<<n;for(auto u:nums)cout<<" "<<u;cout<<endl;}}
+ for(int n=15625;n<78125;n++)if(model(n)&&n%atoi(argv[1])==atoi(argv[2])){search(n);cout<<n;for(auto u:nums)cout<<" "<<u;cout<<endl;}
+}
+
+\end{lstlisting}
+
+\subsection{D. Elliptic product check}
+
+Run \texttt{node ell.js < keys} with these four lines as the file \texttt{keys}. Swapping the two step columns accounts for the transposes.
+
+\begin{lstlisting}
+280280714391 246098914386 187503286256
+185063836261 219245636266 277841264396
+218021020631 246098914386 277841264396
+247323530021 219245636266 187503286256
+\end{lstlisting}
+
+\begin{lstlisting}
+const mod=x=>(x%5+5)%5,inv=[0,1,3,2,4]
+function unpack(n){return Array.from({length:17},(_,i)=>Number(BigInt(n)/5n**BigInt(16-i)%5n))}
+function times(a,b){return a.map((_,i)=>mod(a.slice(0,i+1).reduce((s,x,j)=>s+x*b[i-j],0)))}
+function root(a){
+ let z=a.map(()=>0),k=a.findIndex(Boolean)
+ if(k<0)return z
+ if(k%2||![1,4].includes(a[k]))throw Error()
+ z[k/2]=a[k]==1?1:2
+ for(let i=1;i<=16-k;i++)z[k/2+i]=mod(inv[2*z[k/2]]*(a[k+i]-times(z,z)[k+i]))
+ return z
+}
+function rank(v){
+ let p=[]
+ for(let a of v){
+ for(let [i,b] of p)a=a.map((x,j)=>mod(x-a[i]*b[j]))
+ let i=a.findIndex(Boolean)
+ if(i>=0)p.push([i,a.map(x=>mod(x*inv[a[i]]))])
+ }
+ return p.length
+}
+const mon=k=>Array.from({length:17},(_,j)=>+(j===k))
+const Y=root(mon(0).map((a,i)=>mod(a-(i===4))))
+function decode(a){
+ let v=[]
+ for(let j=8;j>=0;j--)if(j!==1){
+ let n=v[v.length]=a[8-j],b=j%2?times(mon(8-j),Y):mon(8-j)
+ a=a.map((x,i)=>mod(x-n*b[i]))
+ }
+ if(a.slice(0,9).some(Boolean))throw Error()
+ return v
+}
+const k=[8,7,6,5,4,3,2,0]
+function product(a,b){
+ let c=Array(17).fill(0)
+ for(let i=0;i<8;i++)for(let j=0;j<8;j++){
+ let n=a[i]*b[j],d=k[i]+k[j]
+ c[d]+=n
+ if(k[i]%2&&k[j]%2)c[d-4]-=n
+ }
+ return c.map(mod)
+}
+for(let s of require('fs').readFileSync(0,'utf8').trim().split('\n')){
+ let [t,x,y]=s.split(' ').map(unpack)
+ let r=Array.from({length:9},(_,k)=>{
+ let q=t.map((a,i)=>mod(a+Math.floor(k/3)*(x[i]-a)+k%3*(y[i]-a)))
+ let a=root(q)
+ if(a[0]!=1||times(a,a).some((v,i)=>v!=q[i]))throw Error()
+ return decode(a)
+ })
+ let w=r.map(a=>product(a,a))
+ w.forEach((v,k)=>v.forEach((a,i)=>{if(mod(a-w[0][i]-Math.floor(k/3)*(w[3][i]-w[0][i])-k%3*(w[1][i]-w[0][i])))throw Error()}))
+ for(let i of [4,5,7,8]){
+ let u=r.filter((_,k)=>k!=i)
+ if(rank(u.flatMap(a=>u.map(b=>product(a,b))))!=16)throw Error()
+ }
+ console.log('verified')
+}
+
+\end{lstlisting}
+
+\subsection{E. Quartic line groups and dual conics}
+
+Run \texttt{node line2.js}. For each line with four groups this prints the omitted index, line vector, group sizes and number of mixed groups. The quadratic order is $a^2,b^2,c^2,ab,ac,bc$.
+
+
+\begin{lstlisting}
+const mod=x=>(x%5+5)%5,R=[0,1,2,3,4],P=R.flatMap(x=>R.map(y=>[1,x,y])).concat(R.map(y=>[0,1,y]),[[0,0,1]])
+const dot=(a,b)=>mod(a.reduce((s,x,i)=>s+x*b[i],0))
+const cross=([a,b,c],[d,e,f])=>[b*f-c*e,c*d-a*f,a*e-b*d].map(mod)
+for(const o of [7,8,4]){
+let g=Array.from({length:9},(_,i)=>[1,(i/3|0)-1,i%3-1]).filter((_,i)=>i!=o)
+for(let p of P){
+ let s=P.filter(v=>!dot(v,p)).map(v=>g.filter(t=>!dot(v,t)&&cross(t,p).some(Boolean)).length).filter(Boolean)
+ if(s.length==4)console.log(o,p,s,P.filter(v=>!dot(v,p)).map(v=>{let w=P.find(z=>!dot(z,p)&&z!=v);return [...new Set(g.filter(t=>!dot(v,t)&&dot(w,t)).map(t=>[1,4].includes(dot(w,t))))].length}).filter(t=>t==2).length)
+}
+for(let n=1;n<15625;n++)if(n.toString(5)[0]=='1'){
+ let [a,b,c,d,e,f]=n.toString(5).padStart(6,'0').split('').map(Number)
+ let m=[[2*a,d,e],[d,2*b,f],[e,f,2*c]]
+ if(!dot(m[0],cross(m[1],m[2])))continue
+ let t=g.filter(v=>!dot(v,m.map(r=>dot(v,r))))
+ if(t.length==6)console.log(o,'conic',a,b,c,d,e,f)
+}}
+
+\end{lstlisting}
+

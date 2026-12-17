@@ -1,0 +1,70 @@
+\section{Contact certificates and sign filters}\label{appC}
+
+For Section~\ref{contact} the first Singular input treats $m=2$.
+The second listing generates the localized minor ideal in the cubic case.
+Run \texttt{gp -fq gen.gp </dev/null > proof.sing} then \texttt{Singular -q proof.sing}.
+Both standard bases contain 1.
+\begin{lstlisting}
+ring R=0,(t,X,Y,Z,u,h),dp;
+poly N=1+t2;
+poly D=1-t2;
+poly F=(t8-X)*(N^4-D^4)+Y*t6*N^4+Z*t2*D^4+u*t4*N^2*D^2;
+matrix W=coef(F,t);
+ideal I=h*u-1;
+for(int i=1;i<=ncols(W);i++){I=I+ideal(W[2,i]);}
+std(I);
+quit;
+\end{lstlisting}
+\begin{lstlisting}
+g=1+(1+j)*w;A=1+(1-j)*(1+w)*x-j*g*x^2;B=1+(1-j)*w*x+g*x^2;L=1-x;M=1-j*x;
+V=[A^4*L^4-B^4*M^4,x^2*A^4*M^4,x^2*B^4*L^4,x^2*A^2*B^2*L^2*M^2,x^4*(A^4*L^4-B^4*M^4)];
+H=matrix(13,5,i,k,polcoef(V[k],i+1));
+print("ring R=0,(j,w,h),dp;ideal I=h*j*(j-1)*w*(w+1)*(1+(1+j)*w)-1;")
+for(i=4,7,for(q=i+1,10,z=matdet(matrix(5,5,l,k,H[if(l==5,q,if(l==4,i,l)),k]));print("I=I+ideal(",z,");I=std(I);")))
+print("option(redSB);std(I);quit;")
+\end{lstlisting}
+
+\subsection{Sign subsets and primitive counts}
+Run the next two blocks together in Node.js. The second uses the grid of the first.
+\begin{lstlisting}
+const names='ABCDEFGHJ',P=[[1,0],[-1,-1],[0,1],[-1,1],[0,0],[1,-1],[0,-1],[1,1],[-1,0]]
+const triples=['DCH','JEA','BGF','DJB','CEG','HAF','DEF','BEH']
+function det(a,b,c){let [[x,y],[u,v],[s,t]]=[a,b,c].map(k=>P[names.indexOf(k)]);return (u-x)*(t-y)-(v-y)*(s-x)}
+const sq=(a,b)=>a*b>0&&Number.isInteger(Math.sqrt(a*b))
+for(const mask of ['AB','AE','AF','BD','BE']){
+let L=[...names].filter(k=>!mask.includes(k)),T=triples.filter(t=>[...t].every(k=>L.includes(k)))
+for(let i=1;i<128;i++){
+let S=L.filter((k,j)=>i>>j&1),small=k=>S.includes(k)
+if(S.length>3||S.length==3&&det(...S))continue
+let field=0,ok=true
+for(let t of T){
+let a=[...t].filter(small).length
+if(!a||a==3)continue
+let f=small(t[1])==(a==1)?-1:2
+if(field&&field!=f)ok=false
+field=f
+let O=L.filter(k=>!t.includes(k)),v=k=>det(t[0],t[1],k)
+let swap=O.every(k=>O.every(j=>small(j)!=small(k)||sq(v(k),v(j))))
+let fix=a==2&&S.every(k=>t.includes(k))&&O.every(k=>sq(v(k),v(O[0]))||sq(f*v(k),v(O[0])))
+if(!swap&&!fix)ok=false
+}
+if(S.length>=2){
+let v=k=>det(S[0],S[1],k),O=L.filter(k=>v(k))
+if(field&&!O.every(k=>sq(v(k),v(O[0]))||sq(field*v(k),v(O[0]))))ok=false
+}
+if(ok)console.log(mask,S.join(''),field)
+}}
+\end{lstlisting}
+\begin{lstlisting}
+for(const [m,p] of [[8,2],[16,2],[9,3],[27,3],[5,5],[25,5]]){
+ const Q=new Set(Array.from({length:m},(_,i)=>i*i%m))
+ for(const mask of ['AB','AC','AE','AF','BD','BE']){
+  let n=0
+  for(let e=0;e<m;e++)for(let u=0;u<m;u++)for(let v=0;v<m;v++)
+   if((e%p||u%p||v%p)&&P.every(([i,j],k)=>
+    mask.includes(names[k])||Q.has((e+i*u+j*v+2*m)%m)))n++
+  console.log(mask,m,n)
+ }
+}
+\end{lstlisting}
+

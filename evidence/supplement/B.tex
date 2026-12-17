@@ -1,0 +1,668 @@
+\section{Executable finite enumerations}
+All standalone scripts and their outputs are in \texttt{scripts/} and
+\texttt{evidence/} in the verification repository.
+\par\noindent\small\url{https://github.com/VladimirMynka/magic-squares-paper4-low-genus}.\par\normalsize
+
+The four JavaScript listings in this appendix are independent. To extract them
+verbatim from \texttt{main.tex} and reproduce the calculations with
+Node.js 22, run the following in a fresh directory containing that file.
+\begin{lstlisting}
+awk '/^% BEGIN .*\.js$/ {file=$3; next}
+     /^% END .*\.js$/ {close(file); file=""; next}
+     file && !/^\\(begin|end)\{lstlisting\}/ {print >file}' main.tex
+node seven.js
+for d in 2 4 6 8 10; do node one.js "$d" 0; done
+for d in 4 6 8 10; do
+  for i in $(seq 1 12); do node one.js "$d" "$i"; done
+done
+node two.js 4
+node two.js 5
+node three.js
+\end{lstlisting}
+
+\subsection{Seven roots}
+The columns give the size of the projective domain, the number with
+$U=S$, the number with $V=S$ alone, and the number with neither
+equality, counting equalities after the two square tests. A polynomial
+is encoded by its coefficients in increasing order. The largest key is
+below $5^{13}$, so all arithmetic is exact.
+% BEGIN seven.js
+\begin{lstlisting}
+// All polynomial arrays are in increasing order of degree.
+function screen(p, mode, expected) {
+  const mod = x => (x % p + p) % p
+  const digits = (n,k) => Array.from({length:k}, (_,i) => Math.floor(n/p**i)%p)
+  const sum = (...terms) => Array.from(
+    {length:Math.max(...terms.map(t => t.length))},
+    (_,i) => mod(terms.reduce((s,t) => s+(t[i] || 0),0)))
+  function mul(a,b) {
+    const out = Array(a.length+b.length-1).fill(0)
+    for (let i=0;i<a.length;i++)
+      for (let j=0;j<b.length;j++) out[i+j] += a[i]*b[j]
+    return out.map(mod)
+  }
+  const sq = a => mul(a,a)
+  const key = a => a.reduceRight((s,c) => p*s+mod(c),0)
+  const squares = new Set()
+  for (let i=0;i<p**7;i++) squares.add(key(sq(digits(i,7))))
+  const ok = (a,b,c) => squares.has(key(sum(a,a,b,mul([-1],c))
+                                      .map(z => mod(z*((p+1)/2)))))
+  const n = [1,0,-2], Z = [1,0,2], L = [0,2]
+  const counts = [0,0,0,0]
+  const size = mode === "BE0" ? 2 : 3
+  for (let i=1;i<p**(2*size);i++) {
+    const v = digits(i,2*size)
+    if (v.find(x => x !== 0) !== 1) continue
+    const a = v.slice(0,size), b = v.slice(size)
+    const d = sum(sq(a),mul([-2],sq(b)))
+    const g = sum(sq(a),mul([2],sq(b)))
+    const h = sum(g,mul([4],mul(a,b))), j = sum(g,mul([2],mul(a,b)))
+    const f = sum(mul(Z,h),mul([0,4],j))
+    function inspect(S,U,V) {
+      counts[0]++
+      if (mode === "AB" ? ok(S,V,U) && ok(V,S,U)
+                        : ok(U,V,S) && ok(V,U,S)) {
+        counts[key(U)===key(S) ? 1 : key(V)===key(S) ? 2 : 3]++
+      }
+    }
+    if (size === 3) inspect(sq(mul(n,d)),sq(mul(n,h)),sq(f))
+    else for (let r=0;r<p;r++) for (let l=0;l<p;l++) {
+      if (mod(r*r-2*l*l+1)!==0) continue
+      const u = sum(mul([r],sum(sq(Z),mul([2],sq(L)))),mul([4*l],mul(Z,L)))
+      inspect(sq(mul(sq(n),d)),sq(mul(d,u)),sq(mul(n,f)))
+    }
+  }
+  if (counts.some((x,i) => x!==expected[i])) throw Error(mode+" "+counts)
+  console.log(mode, counts)
+}
+screen(5,"AB",[3906,124,0,0])
+screen(3,"BE",[364,52,16,0])
+screen(5,"BE0",[936,0,24,0])
+\end{lstlisting}
+% END seven.js
+
+\subsection{Block 1. Jets, products and lifts}
+
+An elliptic normalization cannot map birationally in degree two by Riemann--Roch. The last line prints degree, model, coefficients, number of generated entries, ordered pairs, three survivor counts, total distinct rank-filter discards and three per-mask discard counts. Counts are in mask order 383, 255, 495 throughout. For the line, the generated entries and ordered pairs are respectively 8 / 18, 282 / 1664, 8748 / 93268, 260611 / 4325935 and 5444291 / 129992738. All survivor counts on the line are zero.
+
+The elliptic table gives generated entries / ordered pairs before the pair tests. The pivot and dimension assertions ran on all 48 cases.
+
+
+\begin{center}\small\setlength{\tabcolsep}{4pt}
+\fit{\begin{tabular}{lccccc}\toprule
+model & $(A,B)$ & $e=4$ & $e=6$ & $e=8$ & $e=10$\\
+\midrule
+1 & (0,1) & 90 / 214 & 10300 / 28536 & 203250 / 773968 & 6953750 / 36410592\\
+2 & (0,2) & 90 / 214 & 10300 / 28536 & 203250 / 773968 & 6953750 / 36410592\\
+3 & (1,0) & 180 / 470 & 8500 / 25832 & 312500 / 1243672 & 10312500 / 53919872\\
+4 & (1,1) & 45 / 95 & 6500 / 15000 & 136875 / 415910 & 4825000 / 20003421\\
+5 & (1,2) & 180 / 410 & 4250 / 11044 & 265500 / 934042 & 5156250 / 24031612\\
+6 & (2,0) & 90 / 196 & 3350 / 7940 & 109250 / 312304 & 3358750 / 11755696\\
+7 & (2,1) & 45 / 95 & 2800 / 6932 & 113375 / 394168 & 3926250 / 19104239\\
+8 & (3,0) & 90 / 232 & 6950 / 17404 & 297250 / 886880 & 31646250 / 122537280\\
+9 & (3,2) & 45 / 95 & 2350 / 5746 & 89875 / 308006 & 9082500 / 42969705\\
+10 & (4,0) & 360 / 1156 & 12100 / 41296 & 813000 / 3550520 & 17502500 / 99771704\\
+11 & (4,1) & 180 / 446 & 6050 / 16640 & 656750 / 2414606 & 8751250 / 43532056\\
+12 & (4,2) & 45 / 95 & 3800 / 8784 & 66375 / 198536 & 2128750 / 8262717\\
+\emph{total} &  & 1440 / 3718 & 77250 / 213690 & 3267250 / 12206580 & 110597500 / 518709486\\
+\bottomrule\end{tabular}}\end{center}
+
+All elliptic survivor and discard counts are zero except in model 10. Its degree-eight survivors are \emph{8, 12, 8}. Its degree-ten discards are \emph{160, 240, 160} (240 distinct triples), leaving \emph{0, 0, 0}. At degree eight the keys use $x=z^{-2},y=z^{-3}Y$ as in Section~\ref{five}. For each admitted omission the diagnostic records the omitted index, the Jacobian rank followed by successive augmented ranks, the axis bound and the product rank. The common eight each give $[64,65]$ on all three masks and I--IV give $[64,64,65]$ only for omitted index 8. All give bound 2 and product rank 16. The four lines starting with \texttt{slice} give the first lifts used in Lean.
+
+The optional rank filter only affects the residual degree-ten case. The largest jet key is below $5^{21}<2^{53}$ and all coefficient arithmetic is exact, with modular reduction after each series operation. In particular \texttt{basis} handles both jet vectors and full columns of the deformation system. The first block consolidates the separate enumeration, lifting and common-divisor runs. Counts before rejection of lines may vary if one uses more symmetry.
+
+% BEGIN one.js
+\begin{lstlisting}
+// node one.js D model-index (0 = line, 1..12 = elliptic models)
+const D=+process.argv[2], model=+process.argv[3], n=2*D+1
+const range=k=>Array.from({length:k},(_,i)=>i), I=range(n)
+const mod=a=>(a%5+5)%5, eq=(a,b)=>a.every((x,i)=>x===b[i])
+const inv=a=>[0,1,3,2,4][a]
+const zero=I.map(()=>0), mon=k=>I.map(i=>+(i===k)), one=mon(0)
+function scale(a,c){let r=[];for(let i=0;i<a.length;i++)r.push((a[i]*c+25)%5);return r}
+function add(a,b,c=1){let r=[];for(let i=0;i<a.length;i++)r.push((a[i]+b[i]*c+100)%5);return r}
+function mul(a,b){
+ let r=zero.slice()
+ for(let i=0;i<n;i++)if(a[i])for(let j=0;j<n-i;j++)r[i+j]+=a[i]*b[j]
+ for(let i=0;i<n;i++)r[i]%=5;return r
+}
+function div(a,b){
+ if(!b[0])throw Error("unit")
+ let r=a.slice()
+ for(let i=0;i<n;i++){
+   r[i]=mod(r[i]*inv(b[0]))
+   for(let j=1;j<n-i;j++)r[i+j]-=r[i]*b[j]
+ }
+ return r
+}
+function basis(rows){
+ let u=[]
+ for(let a of rows){
+   for(let [i,b] of u)a=add(a,b,-a[i])
+   let i=a.findIndex(Boolean)
+   if(i<0)continue
+   a=scale(a,inv(a[i]))
+   for(let q of u)q[1]=add(q[1],a,-q[1][i])
+   u.push([i,a])
+ }
+ return u.sort(([i],[j])=>i-j)
+}
+function intersect(U,V){
+ // kernel of U mod V
+ let rows=U.slice()
+ for(let [j,b] of basis(V)){
+   let a=rows.map(r=>r[j])
+   rows=rows.map((r,i)=>add(r,b,-a[i]))
+ }
+ let A=U.slice()
+ for(let j=0;j<n;j++){
+   let k=rows.findIndex(r=>r[j])
+   if(k<0)continue
+   let b=rows.splice(k,1)[0],c=A.splice(k,1)[0]
+   rows.forEach((r,i)=>{
+     let z=-r[j]*inv(b[j])
+     rows[i]=add(r,b,z);A[i]=add(A[i],c,z)
+   })
+ }
+ return A
+}
+const models=[[0,0]]
+for(let a of [0,1,2,3,4])for(let b of [0,1,2])
+ if(mod(4*a**3+27*b*b))models.push([a,b])
+const [a,b]=models[model], O=null, pts=[O]
+if(model)for(let x of range(5))for(let y of range(5))
+ if(!mod(y*y-x**3-a*x-b))pts.push([x,y])
+// x=z^-2, y=z^-3*Y; s=-x/y=-z/Y
+let Y=one.slice(), F=add(add(one,mon(4),a),mon(6),b)
+for(let i=1;i<n;i++)Y[i]=mod(3*(F[i]-mul(Y,Y)[i]))
+function space(d,P){
+ if(!model)return range(d+1).map(mon)
+ let A=[]
+ for(let k=0;k<=d-(P?1:0);k++)if(k!=1)
+    A.push(mul(mon(d-(P?1:0)-k),k%2?Y:one))
+ if(P&&d>=2)A.push(mul(mon(d-2),div(add(Y,mon(3),P[1]),add(one,mon(2),-P[0]))))
+ let B=basis(A), expected=range(d-1).concat(P?d-1:d)
+ if(B.length!==d||!eq(expected,B.map(q=>q[0])))throw Error("RR pivots")
+ return B.map(q=>q[1])
+}
+function affine(U){
+ let B=basis(U)
+ if(!B.length||B[0][0]!=0)return []
+ let ans=[B[0][1]]
+ for(let [,u] of B.slice(1))ans=ans.flatMap(x=>range(5).map(k=>add(x,u,k)))
+ return ans
+}
+function key(x,len=n){let s=0;for(let i=0;i<len;i++)s=5*s+x[i];return s}
+function unpack(k){let r=zero.slice();for(let i=n-1;i>=0;i--){r[i]=k%5;k=Math.floor(k/5)}return r}
+const slots=[0,1,2,3,4,5,6,8]
+function check(ok,msg){if(!ok)throw Error(msg)}
+// Decode 66 variables: A, B and eight sections in increasing cell order.
+// Use one polynomial map modulo 125 for both lifting steps.
+function lift(A,B,roots,omit){
+ const cells=range(9).filter(i=>i!=omit)
+ const X=[A,B,...cells.flatMap(i=>roots[i])]
+ const red=x=>(x%125+125)%125
+ function rel(p){
+   let y=one.slice()
+   for(let i=1;i<n;i++){
+     let c=i==4?p[0]:i==6?p[1]:0
+     for(let j=1;j<i;j++)c-=y[j]*y[i-j]
+     y[i]=red(63*c)
+   }
+   let M=slots.map(i=>I.map(j=>i%2?(y[j-i]||0):+(j==i)))
+   let q=[]
+   cells.forEach((i,k)=>{
+     let v=I.map(j=>red(M.reduce((s,r,l)=>s+p[2+8*k+l]*r[j],0)))
+     q[i]=I.map(j=>red(I.slice(0,j+1).reduce((s,l)=>s+v[l]*v[j-l],0)))
+   })
+   return cells.filter(i=>![0,1,3].includes(i)).flatMap(i=>{
+     let x=Math.floor(i/3),z=i%3
+     return I.map(j=>red(q[i][j]+(x+z-1)*q[0][j]-x*q[3][j]-z*q[1][j]))
+   })
+ }
+ let y=rel(X)
+ check(y.every(v=>v%5==0),"grid")
+ let cols=X.map((_,j)=>{
+   let p=X.slice();p[j]+=5
+   return rel(p).map((v,i)=>mod((v-y[i])/5))
+ })
+ let J=y.map((_,i)=>cols.map(c=>c[i]))
+ let S=X.map((c,i)=>i<2?0:c)
+ let W=X.map((c,i)=>i<2?(4+2*i)*c:(slots[(i-2)%8]-8)*c)
+ for(let t of [S,W])check(J.every(r=>mod(r.reduce((s,v,i)=>s+t[i]*v,0))==0),"kernel")
+ // Freeze A and the leading coefficient of cell 0.
+ check(mod(W[0]*S[2]-W[2]*S[0])!=0,"slice")
+ let free=range(66).filter(i=>i!=0&&i!=2)
+ check(basis(cols).length==64&&basis(free.map(i=>cols[i])).length==64,"rank")
+ function step(p,k){
+   let f=rel(p)
+   check(f.every(v=>v%k==0),"input lift")
+   let rhs=f.map(v=>mod(-v/k))
+   let R=basis(J.map((r,j)=>free.map(i=>r[i]).concat(rhs[j])))
+   if(R.length==65)return null
+   check(R.length==64&&R.every(([j],i)=>i==j),"pivots")
+   let next=p.slice()
+   R.forEach(([j,r])=>{next[free[j]]+=k*r[64]})
+   check(rel(next).every(v=>v%(5*k)==0),"correction")
+   return next
+ }
+ let p=step(X,5)
+ if(!p)return [64,65]
+ console.log("slice",JSON.stringify(p))
+ check(step(p,25)===null,"unexpected lift modulo 125")
+ return [64,64,65]
+}
+function cone(rs,o,fn){
+ let U=range(9).filter(i=>i!=o)
+ let res=[]
+ for(let a of [i=>i%3,i=>i/3|0]){
+   let edges=U.flatMap((i,j)=>{
+     let k=U.findIndex(h=>a(h)==a(i))
+     return k==j?[]:[[k,j]]
+   })
+   for(let s=0;s<32;s++)res.push(fn(edges.map(([k,j],i)=>add(rs[k],rs[j],s>>i&1?4:1))))
+ }
+ return Math.max(...res)
+}
+function obstruction(T,U,W,bad){
+ let V=basis(space(D,null))
+ let M=slots.map(i=>i%2?mul(mon(i),Y):mon(i))
+ let roots=range(9).map(i=>{
+   let x=add(add(T,add(U,T,-1),Math.floor(i/3)),add(W,T,-1),i%3)
+   let r=getroot(x,V)
+   if(!r||!eq(mul(r,r),x)){
+     check(bad.includes(i),"missing square")
+     return null
+   }
+   check(!bad.includes(i),"unexpected square")
+   let coeff=M.map((s,j)=>{
+     let c=r[slots[j]]
+     r=add(r,s,-c)
+     return c
+   })
+   check(r.every(x=>!x),"root basis")
+   return coeff
+ })
+ let productRank=basis([T,U,W].flatMap(x=>M.map(v=>mul(v,getroot(x,V))))).length
+ return om.filter(i=>bad.every(k=>k==i)).map(i=>{
+   let rs=roots.filter((_,j)=>j!=i).map(r=>M.reduce((s,v,j)=>add(s,v,r[j]),zero))
+   let bound=cone(rs,i,ws=>16-basis(ws.flatMap(w=>M.map(v=>mul(w,v)))).length)
+   let ranks=lift(a,b,roots,i)
+   check(bound===2&&productRank===16&&ranks.length==2+bad.length,"octic obstruction")
+   return [i,ranks,bound,productRank]
+ })
+}
+function getroot(x,V){
+ if(x.every(t=>!t))return zero
+ let k=x.findIndex(Boolean)
+ if(k%2||![1,4].includes(x[k]))return false
+ let h=k/2, z=zero.slice()
+ z[h]=x[k]==1?1:2
+ for(let i=1;i<=D-h;i++){
+   let s=x[k+i]
+   for(let j=1;j<i;j++)s-=z[h+j]*z[h+i-j]
+   z[h+i]=mod(s*inv(2*z[h]))
+ }
+ let w=zero.slice()
+ for(let [i,r] of V)if(z[i])w=add(w,r,z[i])
+ return w
+}
+
+const tmp=zero.slice(), zbuf=zero.slice(),buf=zero.slice()
+function square(x,V){
+ let k=0
+ while(k<n&&!x[k])k++
+ if(k===n)return true
+ if(k%2||x[k]===2||x[k]===3)return false
+ let h=k/2, z=zbuf
+ z.fill(0)
+ z[h]=x[k]==1?1:2
+ let u=inv(2*z[h])
+ for(let i=1;i<=D-h;i++){
+   let s=x[k+i]
+   for(let j=1;j<i;j++)s-=z[h+j]*z[h+i-j]
+   z[h+i]=mod(s*u)
+ }
+ // Each pivot coefficient is prescribed. Check the reconstructed square.
+ let w=buf
+ w.fill(0)
+ for(let j=0;j<V.length;j++){
+   let i=V[j][0], r=V[j][1]
+   if(z[i])for(let l=i;l<n;l++)w[l]+=z[i]*r[l]
+ }
+ for(let i=0;i<n;i++){
+   w[i]%=5
+   if(i<=D&&w[i]!=z[i])return false
+ }
+ for(let i=D+1;i<n;i++){
+   let s=0
+   for(let j=0;j<=i;j++)s+=w[j]*w[i-j]
+   if(s%5!=x[i])return false
+ }
+ return true
+}
+const om=[7,8,4], counts=[0,0,0]
+let tries=0, pairs=0
+function plus(P,Q){
+ if(!P||!Q)return P||Q
+ let [x,y]=P,[u,v]=Q
+ if(x==u&&!mod(y+v))return null
+ let s=mod(x==u?(3*x*x+a)*inv(mod(2*y)):(y-v)*inv(mod(x-u)))
+ let X=mod(s*s-x-u)
+ return [X,mod(s*(x-X)-y)]
+}
+function fixed(T,U,W,V){
+ let M=V.map(p=>p[1]), S=[T,U,W].map(x=>getroot(x,V))
+ // If no common zero, multiplying by L gives codimension at most one by the pencil trick.
+ return basis(S.flatMap(s=>M.map(v=>mul(v,s)))).length < 2*D-1
+}
+let fixedCount=0, rejected=[0,0,0];let seen=new Set()
+for(let P of pts){
+ if(seen.has(String(P)))continue
+ for(let Q of pts){
+   let Z=P
+   for(let j=0;j<D;j++)Z=plus(Z,Q)
+   seen.add(String(Z))
+   if(Z)seen.add(String([Z[0],mod(-Z[1])]))
+ }
+ let L=space(D,P),V=basis(L), A=new Map()
+ for(let d=(model?2:1);d<=D/2;d++)for(let R of pts){
+   let M=space(d,R)
+   // h such that h*M*M lies in L
+   let H=L.map(x=>div(x,mul(M[0],M[0])))
+   for(let i=0;i<M.length;i++)for(let j=i;j<M.length;j++){
+     let z=mul(M[i],M[j])
+     H=intersect(H,L.map(x=>div(x,add(z,mul(M[0],M[0]),z[0]?0:1))))
+   }
+   if(model&&H.length!==(D-2*d||Number(String(P)===String(plus(R,R)))))throw Error("RR dimension")
+   let hs=affine(H)
+   if(!hs.length)continue
+   let X=affine(M),B=X.map(x=>add(x,X[0],-1))
+   // (t,w,r)=(a^2-2ab-b^2,a^2+b^2,a^2+2ab-b^2).
+   // at O t=1, w=0 or 1 up to signs
+   let J=[0,2] // at (1,2) t=-7=3, w=0
+   let xs=X.map(x=>mul(x,x))
+   for(let j of J){
+     let C=B.map(x=>add(x,X[0],j)),cs=C.map(x=>mul(x,x))
+     let c=inv(mod(1-2*j-j*j))
+     for(let i=0;i<X.length;i++)for(let k=0;k<C.length;k++){
+       let t=scale(add(add(xs[i],cs[k],-1),mul(X[i],C[k]),-2),c)
+       let w=scale(add(xs[i],cs[k]),c)
+       if(j==0&&eq(w,t))continue
+       for(let h of hs){
+         let T=mul(t,h),W=mul(w,h)
+         if(!model&&(!T[D]||(D==10 ? T[1]>1||T[9]&&T[8] : T[D-1])||[1,2,3,4].some(c=>!mod(T.reduceRight((s,v)=>(s*c+v)%5,0)))))continue
+         let u=key(T,D+1), v=key(mul(W,W))
+         let g=A.get(u)
+         if(!g)A.set(u,g=[key(mul(T,T))])
+         if(!g.includes(v))g.push(v)
+         tries++
+       }
+     }
+   }
+ }
+ for(let g of A.values()){
+   let t=unpack(g[0])
+   if(g.length<2)continue
+   let offsets=g.map(v=>add(unpack(v),t,-1))
+   for(let p=1;p<g.length;p++)for(let q=1;q<g.length;q++){
+     let v=g[p],w=g[q],X=offsets[p],Z=offsets[q]
+     pairs++
+
+     for(let i=0;i<n;i++)tmp[i]=(t[i]+X[i]+2*Z[i])%5
+     if(!square(tmp,V))continue
+     let bad=[4,7,8].filter(i=>!square(add(add(t,X,Math.floor(i/3)),Z,i%3),V))
+     if(bad.length>1||[1,2,3,4].some(c=>eq(Z,scale(X,c)))||eq(t,add(unpack(v),unpack(w))))continue
+     if(model&&D==8){
+       check(a==4&&b==0&&P===null,"octic model")
+       console.log(g[0],v,w,JSON.stringify(obstruction(t,unpack(v),unpack(w),bad)))
+     }
+     if(model&&D==10&&fixed(t,unpack(v),unpack(w),V)){fixedCount++;om.forEach((o,j)=>{if(bad.every(i=>i==o))rejected[j]++});continue};om.forEach((o,j)=>{if(bad.every(i=>i==o)){
+       counts[j]++
+       if(counts[j]<=2)console.log(o,P,g[0],v,w)
+     }})
+   }
+ }
+}
+console.log(D,model,[a,b],tries,pairs,counts,fixedCount,rejected)
+\end{lstlisting}
+% END one.js
+
+\subsection{Block 2. Rational components over the quadratic field}
+
+For the second use \texttt{node - 4} and \texttt{node - 5}. The two entries printed per quartic are the degree of the common divisor testing intersection with the conjugate span and the maximum common degree for an axis conic. Finite field elements are encoded as $a+5b$ for $a+b\sqrt2$.
+
+% BEGIN two.js
+\begin{lstlisting}
+const R=n=>Array.from({length:n},(_,i)=>i),F=R(25)
+const m=x=>(x%5+5)%5,e=(x,y)=>m(x)+5*m(y)
+const tab=f=>F.map(i=>F.map(j=>f(i%5,i/5|0,j%5,j/5|0)))
+const A=tab((a,b,c,d)=>e(a+c,b+d)),M=tab((a,b,c,d)=>e(a*c+2*b*d,a*d+b*c))
+const inv=F.map(x=>M[x].indexOf(1)), sq=F.map(x=>M[x][x])
+const scale=(a,c)=>a.map(x=>M[x][c])
+const add=(a,b,c=1)=>a.map((x,i)=>A[x][M[b[i]][c]])
+function mul(a,b){
+ let r=R(a.length+b.length-1).fill(0)
+ for(let i=0;i<a.length;i++)for(let j=0;j<b.length;j++)r[i+j]=A[r[i+j]][M[a[i]][b[j]]]
+ return r
+}
+function div(a,b){
+ let r=a.slice(), d=b.length-1
+ for(let i=r.length-1;i>=d;i--)for(let j=0;j<d;j++)
+    r[i-d+j]=A[r[i-d+j]][M[M[4][r[i]]][b[j]]]
+ return r.slice(0,d).some(Boolean)?null:r.slice(d)
+}
+function test(a){
+ let k=a.findIndex(Boolean)
+ if(k<0)return R(D+1).fill(0).join(".")
+ let z=sq.indexOf(a[k])
+ if(k%2||z<0)return false
+ let h=k/2,b=[z]
+ for(let i=1;i<=D-h;i++){
+   let c=a[k+i]
+   for(let j=1;j<i;j++)c=A[c][M[4][M[b[j]][b[i-j]]]]
+   b.push(M[c][inv[M[2][z]]])
+ }
+ return mul(b,b).every((x,i)=>x==a[k+i])?R(h).fill(0).concat(b).join('.'):false
+}
+const D=+process.argv[2], polys=k=>R(25**k).map(v=>R(k).map(i=>Math.floor(v/25**i)%25).concat(1))
+function gcd(a,b){
+ while(b.length){
+   b=scale(b,inv[b.at(-1)])
+   while(a.length>=b.length){
+     let z=M[4][a.at(-1)]
+     for(let i=0;i<b.length;i++)a[a.length-b.length+i]=A[a[a.length-b.length+i]][M[z][b[i]]]
+     a.pop()
+   }
+   while(!a.at(-1)&&a.length)a.pop()
+   ;[a,b]=[b,a]
+ }
+ return a
+}
+function cone(rs,o,fn){
+ let U=R(9).filter(i=>i!=o)
+ let res=[]
+ for(let a of [i=>i%3,i=>i/3|0]){
+   let edges=U.flatMap((i,j)=>{
+     let k=U.findIndex(h=>a(h)==a(i))
+     return k==j?[]:[[k,j]]
+   })
+   for(let s=0;s<32;s++)res.push(fn(edges.map(([k,j],i)=>add(rs[k],rs[j],s>>i&1?4:1))))
+ }
+ return Math.max(...res)
+}
+let cnt=[0,0,0],pairs=0,num=0
+let forms=D==4 ? polys(3).map(u=>u.slice(0,3).concat(0,1)) :
+ [[1],...[1,2,3,4].flatMap(d=>polys(d-1).map(u=>u.slice(0,d-1).concat(0,1)))]
+for(let t of forms){
+ let best=t.join()
+ if(F.slice(1).some(c=>{
+   let x=1
+   return t.slice().reverse().map(v=>{let y=M[x][v];x=M[x][c];return y}).reverse().join()<best
+ }))continue
+ num++
+ let pad=(v,d)=>v.concat(R(d+1-v.length).fill(0)),T=pad(mul(t,t),2*D),g=new Map()
+ for(let d of [1,2]){
+   let L=R(d+1).flatMap(polys).filter(h=>h.length<=t.length&&div(t,h))
+   for(let a of L)for(let b of L){
+     if(a.length+b.length-1>t.length)continue;let h=div(t,mul(a,b))
+     if(!h||h.length>D-2*d+1||a.join()>=b.join())continue
+     let X=pad(mul(h,mul(a,a)),D),Y=pad(mul(h,mul(b,b)),D)
+     for(let c=1;c<=12;c++){ // use both representatives when sign pairs straddle the enumeration
+       for(let s of [c,c+12]){
+         let w=scale(add(scale(X,s),Y,inv[s]),inv[10])
+         let v=add(mul(w,w),T,4)
+         if(v.some(Boolean))g.set(v.join(),v)
+       }
+     }
+   }
+ }
+ for(let x of g.values())for(let y of g.values()){
+   pairs++
+   if(!test(add(add(T,x),y,2)))continue;let bad=[4,7,8].filter(k=>!test(add(add(T,x,k/3|0),y,k%3)))
+   ;[7,8,4].forEach((o,j)=>{if(bad.every(k=>k==o)){
+     let rs=R(9).filter(i=>i!=o).map(i=>test(add(add(T,x,i/3|0),y,i%3)).split('.').map(Number))
+
+     let f=rs.reduce((a,b)=>{b=b.slice();while(b.length&&!b.at(-1))b.pop();return gcd(a,b)},[])
+     if(f.length==1&&rs.some(r=>r[D])){
+ ++cnt[j];if(D!=4)return
+ let b=R(5).map(j=>rs.map(r=>r[j])), c=b.map(v=>v.map(t=>e(t%5,-(t/5|0))))
+ let piv=[]
+ for(let a of c){
+   for(let [i,v] of piv)a=add(a,v,M[4][a[i]])
+   let j=a.findIndex(Boolean)
+   if(j>=0)piv.push([j,scale(a,inv[a[j]])])
+ }
+ let r=b.map(a=>{for(let [i,v] of piv)a=add(a,v,M[4][a[i]]);return a})
+ function len(P){
+   let l=P.map(v=>{v=v.slice();while(v.length&&!v.at(-1))v.pop();return v})
+   return D-Math.max(...l.map(v=>v.length))+l.reduce(gcd,[]).length
+ }
+ console.log(len(R(8).map(i=>r.map(v=>v[i]))),cone(rs,o,len))
+}
+   }})
+ }
+}
+console.log(num,pairs,cnt)
+\end{lstlisting}
+% END two.js
+
+\subsection{Block 3. Independent coordinate-ring calculation}
+
+For the third block use \texttt{node -} without arguments. The two representatives and their transposes appear in order II, III, IV, I. The output gives the four square keys in cell order 0, 1, 2, 3 (take 0, 3, 1 for the table in Section~\ref{five}), the coefficients of the missing entry, the discrepancy for its forced polynomial square root, the number of first lifts individually obstructed and the minimum span dimension for axis conics. The last two numbers are \emph{25 and 14} on each line.
+
+% BEGIN three.js
+\begin{lstlisting}
+// Standalone check in the affine coordinate ring. Coordinates are
+// (1,x,...,x^4,y,xy,x^2y) in degree 8 and (1,...,x^8,y,...,x^6y) in 16.
+const assert=require("node:assert/strict")
+const idx=n=>Array.from({length:n},(_,i)=>i), mod=x=>(x%5+5)%5
+const ones=(n,i)=>idx(n).map(j=>+(i===j))
+const add=(a,b,c=1)=>a.map((v,j)=>v+c*b[j])
+const lin=(v,c)=>v.map(x=>x*c)
+const t=[1,0,4,0,1,0,0,0], f=k=>add(t,[0,0,0,0,0,1,0,1],k)
+const data=[
+ [t,[4,3,0,3,1,4,2,1],f(2),[4,3,0,3,1,1,3,4],[1,3,2,2,1,0,0,0],f(1),f(3),f(4)],
+ [t,[4,2,0,2,1,3,1,2],f(4),[4,2,0,2,1,2,4,3],[1,2,2,3,1,0,0,0],f(2),f(1),f(3)]
+]
+function prod(u,v,A=4,B=0){
+ let q=Array(16).fill(0)
+ for(let i=0;i<8;i++)for(let j=0;j<8;j++){
+   let c=u[i]*v[j]
+   if(i<5&&j<5)q[i+j]+=c
+   else if(i>=5&&j>=5){
+     q[i+j-7]+=c
+     q[i+j-9]+=A*c
+     q[i+j-10]+=B*c
+   }else q[4+i+j]+=c
+ }
+ return q
+}
+const residual=q=>[2,4,5,6,7].flatMap(k=>{
+ let i=Math.floor(k/3),j=k%3
+ return add(add(add(q[k],q[0],i+j-1),q[3],-i),q[1],-j)
+})
+function F(p){
+ let v=idx(8).map(i=>p.slice(2+8*i,10+8*i))
+ return residual(v.map(x=>prod(x,x,p[0],p[1])))
+}
+function jac(v){
+ return idx(66).map(j=>{
+   let q=v.map((w,i)=>{
+     if(j>=2)return (i===Math.floor((j-2)/8))?lin(prod(w,ones(8,(j-2)%8)),2):Array(16).fill(0)
+     // Only y^2 changes. Derivatives are x and 1.
+     let p=Array(16).fill(0)
+     for(let l=5;l<8;l++)for(let m=5;m<8;m++)p[l+m-9-j]+=w[l]*w[m]
+     return p
+   })
+   return residual(q).map(mod)
+ })
+}
+// Column echelon with the preimage attached. Free parameters are derived,
+// without imposing the jet slice.
+function reduce(C){
+ let piv=[],ker=[]
+ function rem(a){
+   a=a.map(mod)
+   for(let [i,r] of piv)a=add(a,r,-a[i]).map(mod)
+   return a
+ }
+ C.forEach((v,j)=>{
+   let a=rem(v.concat(ones(C.length,j))),i=a.findIndex(Boolean)
+   if(i>=v.length)ker.push(a.slice(v.length))
+   else piv.push([i,lin(a,[0,1,3,2,4][a[i]]).map(mod)])
+ })
+ return {piv,ker,rem}
+}
+function verify(v){
+ let p=[4,0,...v.flat()]
+ let J=jac(v), {piv,ker,rem}=reduce(J)
+ assert.equal(piv.length,64);assert.equal(ker.length,2)
+ let first=F(p)
+ assert(first.every(x=>x%5===0))
+ let u=rem(first.map(x=>x/5).concat(Array(66).fill(0)))
+ assert(u.slice(0,80).every(x=>!x))
+ let count=0
+ for(let a=0;a<5;a++)for(let b=0;b<5;b++){
+   let c=add(add(u.slice(80),ker[0],a),ker[1],b).map(mod)
+   let r=F(add(p,c,5))
+   assert(r.every(x=>x%25===0))
+   let obstruction=rem(r.map(x=>x/25).concat(Array(66).fill(0)))
+   assert(obstruction.slice(0,80).some(Boolean))
+   count++
+ }
+ let q=v.map(w=>prod(w,w))
+ let extra=add(add(lin(q[0],-3),q[1],2),q[3],2).map(mod)
+ assert(extra.slice(9).every(x=>!x));assert.equal(extra[0],1)
+ // A polynomial square root is forced through degree four by the unit constant.
+ // A pure y multiple would have square vanishing at x=0.
+ let h=ones(8,0)
+ for(let k=1;k<=4;k++)h[k]=mod(3*(extra[k]-prod(h,h)[k]))
+ let diff=add(prod(h,h),extra,-1).map(mod)
+ assert(diff.some(Boolean))
+ let ranks=[]
+ for(let a of [i=>i%3,i=>Math.floor(i/3)]){
+   let edges=idx(8).map(i=>[idx(8).find(j=>a(i)==a(j)),i]).filter(([j,i])=>i!=j)
+   for(let mask=0;mask<32;mask++){
+     let rows=edges.flatMap(([l,i],k)=>idx(8).map(j=>
+       prod(add(v[l],v[i],mask>>k&1?1:-1),ones(8,j))))
+     ranks.push(reduce(rows).piv.length)
+   }
+ }
+ assert.equal(Math.min(...ranks),14)
+ // Recover the jet key from the square via the odd part times Y.
+ // Here Y^2=1-z^4 through order 16.
+ function jet(r){
+   let a=Array(17).fill(0), y=[1,2,3,4,0]
+   for(let i=0;i<=8;i++)a[16-2*i]=mod(r[i])
+   for(let i=0;i<=6;i++)for(let k=0;13-2*i+4*k<=16;k++)
+       a[13-2*i+4*k]+=r[9+i]*y[k]
+   return a.reduce((s,x)=>5*s+mod(x),0)
+ }
+ console.log(q.slice(0,4).map(jet),extra.slice(0,9).join(""),diff.join(""),count,Math.min(...ranks))
+}
+for(let v of data){verify(v);verify([0,3,6,1,4,7,2,5].map(i=>v[i]))}
+\end{lstlisting}
+% END three.js
+
+
