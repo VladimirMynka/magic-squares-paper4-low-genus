@@ -56,8 +56,9 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Run grid, joins, and lift-slice consistency audit
+      - name: Run grid, joins, lift-slice and quartic audits
         run: |
           node scripts/grid.js | diff -u evidence/grid.txt -
           node scripts/joins.js | diff -u evidence/joins.txt -
           node scripts/audit.js | diff -u evidence/audit.txt -
+          node evidence/supplement/quartic-audit.js
