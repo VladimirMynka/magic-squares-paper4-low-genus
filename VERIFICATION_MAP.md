@@ -42,7 +42,7 @@ The [B](evidence/supplement/B.tex), [C](evidence/supplement/C.tex), [D](evidence
 
 The revised 184,657-character source is kept in the paper directory. Positions count Unicode characters from zero, at the beginning of each section command.
 
-* main.tex SHA-256 `ebf6a095851712945e72d810daf7c56e5fd2ca30b10ffebd18098e94fa7a30e2`
+* main.tex SHA-256 `c7ab3f343a5608fde01caf23597cbeffcc6f416f0cc14c045cf310d6361b5702`
 * references.bib SHA-256 `26d60d4efcd364baa4b3ea62a4b897458b0fccf6c28520226d77d844b5a8677b`
 
 | Section | Title | Start |
