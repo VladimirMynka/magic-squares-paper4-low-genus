@@ -40,38 +40,38 @@ The [B](evidence/supplement/B.tex), [C](evidence/supplement/C.tex), [D](evidence
 
 ## Manuscript offsets
 
-The revised 185,924-character source is kept in the paper directory. Positions count Unicode characters from zero, at the beginning of each section command.
+The revised 186,761-character source is kept in the paper directory. Positions count Unicode characters from zero, at the beginning of each section command.
 
-* main.tex SHA-256 `a6ed91de6a50ac06402c15c034b4a70ab75cfbec64052e530234ceaabaccdfb5`
+* main.tex SHA-256 `90e5bd7d63da2021f6d7abd6a51945afabf1ad3c04090714f65ca56679344fa0`
 * references.bib SHA-256 `26d60d4efcd364baa4b3ea62a4b897458b0fccf6c28520226d77d844b5a8677b`
 
 | Section | Title | Start |
 | --- | --- | ---: |
 | 1 | Degrees in the signed roots | 2749 |
-| 2 | The seven-root surfaces | 6219 |
-| 3 | The hourglass and its two specializations | 8338 |
-| 4 | Elliptic quotients of progression pencils | 15998 |
-| 5 | All sections and a rank jump | 20410 |
-| 6 | The hourglass in degrees below eight | 29872 |
-| 7 | The plane image and the quartic exclusion | 35413 |
-| 8 | Sextics with a mixed cell or three common endpoints | 43176 |
-| 9 | Two endpoint pencils on AB, AE and BE | 53308 |
-| 10 | Octics and the degree of the square map | 69361 |
-| 11 | The marked line at three on AJ and BH | 76212 |
-| 12 | A cubic coefficient modulo nine on AC | 85925 |
-| 13 | The missing maxima on BH | 90951 |
-| 14 | The contact equations on AC | 94969 |
-| 15 | Sign involutions and integral restrictions | 100256 |
-| 16 | The parallel aperture obstruction | 103449 |
-| 17 | Fourfold covers and elliptic quartics | 105402 |
-| 18 | Two sharp genus-one examples | 112350 |
-| 19 | Classification over the rational quartic | 116823 |
-| 20 | Eight and nine roots | 128556 |
-| 21 | Geometric bounds and the splitting conics | 134483 |
-| 22 | Reduction at five and the two lifting obstructions | 141164 |
-| 23 | Special cycles and the intersection pairing | 154574 |
-| 24 | Rational components at degree twelve | 160104 |
-| 25 | Genus two at degree eight | 163819 |
-| 26 | Squaring at the first remaining degrees | 172042 |
-| 27 | Verification Boundary | 180323 |
-| A | Formal specification and exact reproduction map | 181692 |
+| 2 | The seven-root surfaces | 6810 |
+| 3 | The hourglass and its two specializations | 8929 |
+| 4 | Elliptic quotients of progression pencils | 16589 |
+| 5 | All sections and a rank jump | 21001 |
+| 6 | The hourglass in degrees below eight | 30521 |
+| 7 | The plane image and the quartic exclusion | 36062 |
+| 8 | Sextics with a mixed cell or three common endpoints | 43825 |
+| 9 | Two endpoint pencils on AB, AE and BE | 53957 |
+| 10 | Octics and the degree of the square map | 70010 |
+| 11 | The marked line at three on AJ and BH | 76861 |
+| 12 | A cubic coefficient modulo nine on AC | 86574 |
+| 13 | The missing maxima on BH | 91600 |
+| 14 | The contact equations on AC | 95618 |
+| 15 | Sign involutions and integral restrictions | 100905 |
+| 16 | The parallel aperture obstruction | 104098 |
+| 17 | Fourfold covers and elliptic quartics | 106051 |
+| 18 | Two sharp genus-one examples | 112999 |
+| 19 | Classification over the rational quartic | 117472 |
+| 20 | Eight and nine roots | 129205 |
+| 21 | Geometric bounds and the splitting conics | 135132 |
+| 22 | Reduction at five and the two lifting obstructions | 141813 |
+| 23 | Special cycles and the intersection pairing | 155411 |
+| 24 | Rational components at degree twelve | 160941 |
+| 25 | Genus two at degree eight | 164656 |
+| 26 | Squaring at the first remaining degrees | 172879 |
+| 27 | Verification Boundary | 181160 |
+| A | Formal specification and exact reproduction map | 182529 |
